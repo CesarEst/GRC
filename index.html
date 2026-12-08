@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tessera GRC mock</title>
+<meta name="claude:search" content="A clickable mock of a governance, risk and compliance web app built around NIST frameworks: CSF 2.0, SP 800-53 Rev 5 and the AI Risk Management Framework. It has a dashboard, framework coverage, a risk register with a heat map, a control mapping table, a policy library and an import screen for CSV or JSON. Sample data covers AI model selection and reasoning-effort governance. Similar to compliance platforms such as GRC suites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped SaaS product, calm and dense
+   IDEA a control room console for compliance: one readout leads, strips report status
+   PICTURE the live app itself; dashboard leads with posture score and a 5x5 risk heat map
+   COLOUR steel panels, black ink, white surfaces, alarm red only for trouble; night #16191c
+   TYPE Inter Tight 600 for headings and figures, Inter for text
+   LAYOUT dark rail of modules at left, page title strip, dense panels; phone: rail becomes top tabs */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2428);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#56606a,#9aa5ae);--line:light-dark(#c3cad1,#30373d);--soft:light-dark(#eef1f4,#262c31);--red:#e8251a;--redbg:light-dark(#fde3e1,#3a1d1b);--rail:#0b0d0f;--ok:light-dark(#0b0d0f,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3vw,36px);font-weight:700;text-wrap:balance}
+h2{font-size:17px;font-weight:600}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.rail{background:var(--rail);color:#e9edf0;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px "Inter Tight",sans-serif;padding:4px 10px 18px}
+.brand svg{flex:none}
+.rail a{color:#c9d0d6;text-decoration:none;padding:10px 12px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.rail a:hover{background:#1d2226;color:#fff}
+.rail a.on{background:#fff;color:#0b0d0f;font-weight:600}
+.rail .cnt{font-size:12px;background:var(--red);color:#fff;border-radius:10px;padding:0 7px}
+.rail .foot{margin-top:auto;font-size:13px;color:#8a949c;padding:10px 12px}
+main{padding:22px max(3vw,16px) 48px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.sample{font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.p h2{margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.p h2 small{font:500 13px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.fig-n{font-size:clamp(30px,3.4vw,44px);font-weight:700}
+.kpi .lab{color:var(--mute);font-size:13px}.kpi .d{font-size:13px;margin-top:4px}
+.dn{color:var(--red)}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.bar.r i{background:var(--red)}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(7em,1.3fr) minmax(0,3fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.row b{font-weight:600}.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));gap:4px;font-size:12px}
+.heat div{aspect-ratio:1.5;display:grid;place-items:center;border-radius:4px;font:600 15px "Inter Tight",sans-serif}
+.heat .ax{background:none;color:var(--mute);font:500 12px Inter,sans-serif}
+.axl{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin:6px 0 0 32px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--soft)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:2px 9px;white-space:nowrap;border:1px solid var(--line)}
+.pill.hi{background:var(--red);color:#fff;border-color:var(--red)}
+.pill.md{background:var(--redbg);color:light-dark(#9b1610,#ff9a92);border-color:transparent}
+.pill.lo{background:var(--soft)}
+.pill.ok{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=search],select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-height:44px}
+input[type=search]{flex:1 1 220px}
+button{min-height:44px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);padding:0 16px;font-weight:600;cursor:pointer}
+button.ghost{background:var(--panel);color:var(--ink);border-color:var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.seg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.fn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fn .p{padding:14px}
+.fn .code{font:700 22px "Inter Tight",sans-serif}
+.fn .nm{color:var(--mute);font-size:13px;margin-bottom:10px}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:28px 18px;text-align:center;background:var(--soft)}
+.drop.over{border-color:var(--red)}
+textarea{width:100%;min-height:150px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;font:14px/1.45 ui-monospace,Menlo,monospace}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;font-size:14px}
+.steps span{padding:6px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.steps span.on{background:var(--ink);color:var(--panel)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.18);padding:22px;overflow:auto;transform:translateX(100%);transition:transform .2s;z-index:5}
+.drawer.open{transform:none}
+.drawer dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px 12px;font-size:14px}.drawer dt{color:var(--mute)}.drawer dd{margin:0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.list li{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
+@media(max-width:1000px){.c3{grid-column:span 6}.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:8px;gap:4px;z-index:4}.brand{padding:4px 8px;font-size:16px}.brand span{display:none}.rail a{flex:none;white-space:nowrap}.rail .foot{display:none}}
+@media(max-width:600px){.c3{grid-column:span 12}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="rail" aria-label="Modules">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="11" height="11" rx="2" fill="#fff"/><rect x="14" y="1" width="11" height="11" rx="2" fill="#e8251a"/><rect x="1" y="14" width="11" height="11" rx="2" fill="#8a949c"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#fff"/></svg><span>Tessera</span></div>
+  <a href="#dashboard" data-v="dashboard">Dashboard</a>
+  <a href="#frameworks" data-v="frameworks">NIST frameworks</a>
+  <a href="#risks" data-v="risks">Risk register <span class="cnt" id="riskCnt"></span></a>
+  <a href="#controls" data-v="controls">Controls &amp; mapping</a>
+  <a href="#policies" data-v="policies">Governance &amp; policies</a>
+  <a href="#import" data-v="import">Import data</a>
+  <div class="foot">Program: AI model &amp; reasoning-effort governance</div>
+</nav>
+<main id="view" tabindex="-1"></main>
+</div>
+<aside class="drawer" id="drawer" aria-live="polite"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* Sample data: AI model selection and reasoning-effort governance */
+const risks=[
+ {id:'R-01',t:'High reasoning effort used on routine tasks drives model spend over budget',cat:'Financial',l:4,i:3,owner:'FinOps lead',st:'Treating',ctl:['C-02','C-05']},
+ {id:'R-02',t:'Low reasoning effort on high-impact decisions produces wrong or shallow answers',cat:'Model quality',l:3,i:5,owner:'AI product owner',st:'Treating',ctl:['C-02','C-06']},
+ {id:'R-03',t:'Model version changes ship without re-evaluation against our test set',cat:'Model quality',l:4,i:4,owner:'ML platform',st:'Open',ctl:['C-04','C-01']},
+ {id:'R-04',t:'Teams use unapproved models or providers (shadow AI)',cat:'Third party',l:3,i:4,owner:'CISO',st:'Treating',ctl:['C-01','C-07']},
+ {id:'R-05',t:'No audit trail of which model and effort level produced an output',cat:'Accountability',l:4,i:4,owner:'Internal audit',st:'Open',ctl:['C-03']},
+ {id:'R-06',t:'Sensitive data sent in prompts to an external model API',cat:'Privacy',l:2,i:5,owner:'Privacy office',st:'Treating',ctl:['C-07','C-08']},
+ {id:'R-07',t:'Vendor deprecates a model with short notice, breaking workflows',cat:'Third party',l:3,i:3,owner:'Vendor mgmt',st:'Accepted',ctl:['C-01']},
+ {id:'R-08',t:'Staff over-rely on model output without human review',cat:'Human factors',l:3,i:4,owner:'AI product owner',st:'Treating',ctl:['C-06','C-09']},
+ {id:'R-09',t:'Latency from maximum effort settings breaches customer SLAs',cat:'Operational',l:2,i:3,owner:'SRE',st:'Monitoring',ctl:['C-02','C-05']},
+ {id:'R-10',t:'Effort and model choices are undocumented, so decisions cannot be explained',cat:'Accountability',l:3,i:3,owner:'AI governance board',st:'Open',ctl:['C-02','C-03']}
+];
+const controls=[
+ {id:'C-01',t:'Approved model registry with owner, use cases and retirement date',csf:['ID.AM','GV.SC'],sp:['CM-8','SA-9','SR-3'],ai:['GOVERN 1','MAP 1'],eff:'Effective',test:'2026-11-14'},
+ {id:'C-02',t:'Reasoning-effort tiering standard: effort level set by task risk tier',csf:['GV.PO','GV.RM'],sp:['PL-2','PM-9'],ai:['GOVERN 1','MANAGE 1'],eff:'Partially effective',test:'2026-10-30'},
+ {id:'C-03',t:'Log model ID, version and effort level on every request',csf:['PR.PS','DE.CM'],sp:['AU-2','AU-3','AU-12'],ai:['MEASURE 2','GOVERN 4'],eff:'Not tested',test:'—'},
+ {id:'C-04',t:'Pre-release evaluation gate for any model or version change',csf:['ID.RA','ID.IM'],sp:['CA-2','SA-11','CM-3'],ai:['MEASURE 1','MEASURE 2'],eff:'Partially effective',test:'2026-09-22'},
+ {id:'C-05',t:'Monthly spend and latency budgets with alerts per workload',csf:['DE.CM','GV.OV'],sp:['CA-7','SI-4'],ai:['MANAGE 2'],eff:'Effective',test:'2026-11-28'},
+ {id:'C-06',t:'Human review required for outputs in high-impact use cases',csf:['GV.RR','RS.AN'],sp:['AC-5','PM-23'],ai:['MANAGE 2','MAP 3'],eff:'Effective',test:'2026-11-02'},
+ {id:'C-07',t:'Egress allow-list for model provider endpoints',csf:['PR.DS','PR.IR'],sp:['SC-7','AC-4'],ai:['GOVERN 6','MANAGE 3'],eff:'Effective',test:'2026-10-18'},
+ {id:'C-08',t:'Prompt data classification and redaction before external calls',csf:['PR.DS'],sp:['SC-8','SI-12','PT-2'],ai:['MAP 4','MANAGE 1'],eff:'Not tested',test:'—'},
+ {id:'C-09',t:'AI literacy training on choosing models and effort levels',csf:['PR.AT'],sp:['AT-2','AT-3'],ai:['GOVERN 2'],eff:'Partially effective',test:'2026-08-05'}
+];
+const policies=[
+ {id:'POL-01',t:'AI acceptable use policy',owner:'CISO',ver:'2.1',st:'Approved',rev:'2027-03-01',map:['GV.PO','GOVERN 1','PL-1']},
+ {id:'POL-02',t:'Model selection & reasoning-effort standard',owner:'AI governance board',ver:'0.9',st:'In review',rev:'2026-12-18',map:['GV.PO','GV.RM','MANAGE 1']},
+ {id:'POL-03',t:'Third-party AI provider due diligence procedure',owner:'Vendor mgmt',ver:'1.3',st:'Approved',rev:'2027-05-15',map:['GV.SC','SR-6','GOVERN 6']},
+ {id:'POL-04',t:'AI system evaluation & release procedure',owner:'ML platform',ver:'1.0',st:'Approved',rev:'2027-02-10',map:['ID.IM','SA-11','MEASURE 2']},
+ {id:'POL-05',t:'AI incident response playbook',owner:'SOC lead',ver:'0.4',st:'Draft',rev:'—',map:['RS.MA','IR-8','MANAGE 4']},
+ {id:'POL-06',t:'Data handling for prompts and model outputs',owner:'Privacy office',ver:'1.2',st:'Overdue review',rev:'2026-11-30',map:['PR.DS','PT-2','MAP 4']}
+];
+const tiers=[['Tier 1: routine','Summaries, drafts, lookups','Small, fast model','Low'],['Tier 2: business','Analysis, customer replies, code help','General model','Medium'],['Tier 3: high impact','Financial, legal, security or safety decisions','Most capable model','High, plus human review']];
+
+const fw={
+ csf:{name:'NIST CSF 2.0',note:'Six functions; coverage = subcategories with at least one mapped, tested control.',items:[['GV','Govern',62],['ID','Identify',48],['PR','Protect',55],['DE','Detect',41],['RS','Respond',22],['RC','Recover',15]]},
+ sp:{name:'NIST SP 800-53 Rev 5',note:'Moderate baseline families in scope for AI services.',items:[['AC','Access control',58],['AT','Awareness & training',70],['AU','Audit & accountability',35],['CA','Assessment & monitoring',52],['CM','Configuration mgmt',47],['IR','Incident response',28],['PL','Planning',66],['PM','Program mgmt',40],['RA','Risk assessment',61],['SA','System acquisition',44],['SC','System & comms',57],['SI','System integrity',39],['SR','Supply chain',33]]},
+ ai:{name:'NIST AI RMF 1.0',note:'Four functions from AI 100-1, with the Generative AI Profile (AI 600-1) overlay.',items:[['GOVERN','Policies, roles, culture',58],['MAP','Context and risk framing',46],['MEASURE','Testing and metrics',31],['MANAGE','Prioritise and respond',37]]}
+};
+let fwSel='csf',filt={q:'',cat:''},imported=0;
+
+const score=r=>r.l*r.i;
+const lvl=s=>s>=15?['High','hi']:s>=8?['Medium','md']:['Low','lo'];
+const effPill=e=>e==='Effective'?'ok':e==='Not tested'?'hi':'md';
+const polPill=s=>s==='Approved'?'ok':s==='Overdue review'||s==='Draft'?'hi':'md';
+const tags=a=>a.map(x=>`<span class="tag">${esc(x)}</span>`).join('');
+const bars=(items,red)=>`<div class="rows">${items.map(([c,n,v])=>`<div class="row"><span><b>${esc(c)}</b> ${esc(n)}</span><div class="bar${red&&v<35?' r':''}"><i style="width:${v}%"></i></div><span class="v">${v}%</span></div>`).join('')}</div>`;
+
+function heat(){
+ let h='';
+ for(let i=5;i>=1;i--){h+=`<div class="ax">${i}</div>`;for(let l=1;l<=5;l++){const n=risks.filter(r=>r.l===l&&r.i===i).length,s=l*i,c=s>=15?'var(--red)':s>=8?'var(--redbg)':'var(--soft)',fg=s>=15?'#fff':'var(--ink)';h+=`<div style="background:${c};color:${fg}" title="Likelihood ${l}, impact ${i}">${n||''}</div>`}}
+ return `<div class="heat">${h}</div><div class="axl"><span>Likelihood 1</span><span>5</span></div><p style="margin:6px 0 0;font-size:12px;color:var(--mute)">Rows are impact 5 (top) to 1.</p>`;
+}
+function riskRows(list){return list.map(r=>{const s=score(r),[n,k]=lvl(s);return `<tr data-r="${esc(r.id)}"><td>${esc(r.id)}</td><td>${esc(r.t)}</td><td>${esc(r.cat)}</td><td class="num">${r.l} × ${r.i} = ${s}</td><td><span class="pill ${k}">${n}</span></td><td>${esc(r.owner)}</td><td>${esc(r.st)}</td></tr>`}).join('')}
+
+const views={
+ dashboard(){
+  const hi=risks.filter(r=>score(r)>=15).length,untested=controls.filter(c=>c.eff==='Not tested').length,due=policies.filter(p=>p.st!=='Approved').length;
+  const top=[...risks].sort((a,b)=>score(b)-score(a)).slice(0,5);
+  return `<div class="top"><div><h1>Audit trail is the weakest link: 2 controls untested</h1><p>AI model and reasoning-effort governance program. CSF 2.0 posture is 41%; logging of model and effort per request (C-03) is the only control on high risk R-05 and has never been tested.</p></div><span class="sample">Sample data</span></div>
+  <div class="grid">
+   <div class="p kpi c3"><div class="lab">Overall CSF 2.0 coverage</div><div class="fig-n">41%</div><div class="d">+6 pts since last quarter</div></div>
+   <div class="p kpi c3"><div class="lab">High risks open</div><div class="fig-n dn">${hi}</div><div class="d">of ${risks.length} in the register</div></div>
+   <div class="p kpi c3"><div class="lab">Controls not tested</div><div class="fig-n dn">${untested}</div><div class="d">of ${controls.length} controls</div></div>
+   <div class="p kpi c3"><div class="lab">Policies needing action</div><div class="fig-n">${due}</div><div class="d">1 review overdue</div></div>
+   <div class="p c7"><h2>CSF 2.0 coverage by function <small>tested controls only</small></h2>${bars(fw.csf.items,true)}<h2 style="margin-top:20px">AI RMF coverage <small>by function</small></h2>${bars(fw.ai.items,true)}</div>
+   <div class="p c5"><h2>Inherent risk heat map <small>${risks.length} risks</small></h2>${heat()}</div>
+   <div class="p c12"><h2>Top risks <small><a href="#risks">Open register</a></small></h2><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Risk</th><th>Category</th><th class="num">Score</th><th>Rating</th><th>Owner</th><th>Status</th></tr></thead><tbody>${riskRows(top)}</tbody></table></div></div>
+  </div>`;
+ },
+ frameworks(){
+  const f=fw[fwSel];
+  const avg=Math.round(f.items.reduce((a,x)=>a+x[2],0)/f.items.length);
+  return `<div class="top"><div><h1>NIST frameworks</h1><p>One control set, tested once, mapped to every framework below.</p></div><span class="sample">Sample data</span></div>
+  <div class="seg" role="tablist">${Object.entries(fw).map(([k,v])=>`<button data-fw="${k}" class="${k===fwSel?'on':''}" role="tab" aria-selected="${k===fwSel}">${v.name}</button>`).join('')}</div>
+  <div class="grid">
+   <div class="p c8"><h2>${f.name} <small>${f.note}</small></h2><div class="fn">${f.items.map(([c,n,v])=>`<div class="p"><div class="code">${esc(c)}</div><div class="nm">${esc(n)}</div><div class="bar${v<35?' r':''}"><i style="width:${v}%"></i></div><div style="margin-top:6px;font-size:13px">${v}% covered</div></div>`).join('')}</div></div>
+   <div class="p c4"><h2>Summary</h2><div class="fig-n">${avg}%</div><p style="color:var(--mute);margin:4px 0 14px">average coverage across ${f.items.length} ${fwSel==='sp'?'families':'functions'}</p><h2>Gaps to close next</h2><ul class="list">${[...f.items].sort((a,b)=>a[2]-b[2]).slice(0,3).map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}: ${x[2]}%</li>`).join('')}</ul></div>
+   <div class="p c12"><h2>Controls mapped to ${f.name}</h2><div class="scroll"><table class="stack"><thead><tr><th>Control</th><th>Description</th><th>${f.name} references</th><th>Effectiveness</th></tr></thead><tbody>${controls.map(c=>`<tr data-c="${c.id}"><td>${c.id}</td><td>${esc(c.t)}</td><td>${tags(c[fwSel])}</td><td><span class="pill ${effPill(c.eff)}">${c.eff}</span></td></tr>`).join('')}</tbody></table></div></div>
+  </div>`;
+ },
+ risks(){
+  const cats=[...new Set(risks.map(r=>r.cat))].sort();
+  const list=risks.filter(r=>(!filt.cat||r.cat===filt.cat)&&(r.t+r.id+r.owner).toLowerCase().includes(filt.q.toLowerCase())).sort((a,b)=>score(b)-score(a));
+  return `<div class="top"><div><h1>Risk register</h1><p>Scored likelihood × impact on a 5 × 5 scale. Select a row for treatment and linked controls.</p></div><button id="addRisk">Add risk</button></div>
+  <div class="toolbar"><input type="search" id="q" placeholder="Search risks, owners, IDs" value="${esc(filt.q)}" aria-label="Search risks"><select id="cat" aria-label="Category"><option value="">All categories</option>${cats.map(c=>`<option ${c===filt.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="grid"><div class="p c8"><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Risk</th><th>Category</th><th class="num">Score</th><th>Rating</th><th>Owner</th><th>Status</th></tr></thead><tbody id="rbody">${riskRows(list)||'<tr><td colspan="7">No risks match these filters.</td></tr>'}</tbody></table></div></div>
+  <div class="p c4"><h2>Heat map</h2>${heat()}</div></div>`;
+ },
+ controls(){
+  return `<div class="top"><div><h1>Controls &amp; framework mapping</h1><p>Each internal control is mapped across CSF 2.0 categories, SP 800-53 Rev 5 controls and AI RMF categories, so one test produces evidence for all three.</p></div><span class="sample">Sample data</span></div>
+  <div class="p"><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Control</th><th>CSF 2.0</th><th>SP 800-53</th><th>AI RMF</th><th>Effectiveness</th><th>Last tested</th></tr></thead><tbody>${controls.map(c=>`<tr data-c="${c.id}"><td>${c.id}</td><td>${esc(c.t)}</td><td>${tags(c.csf)}</td><td>${tags(c.sp)}</td><td>${tags(c.ai)}</td><td><span class="pill ${effPill(c.eff)}">${c.eff}</span></td><td class="num">${c.test}</td></tr>`).join('')}</tbody></table></div></div>`;
+ },
+ policies(){
+  return `<div class="top"><div><h1>Governance &amp; policies</h1><p>Policy library with owners, review cycle and framework mapping, plus the reasoning-effort standard under review.</p></div><span class="sample">Sample data</span></div>
+  <div class="grid">
+   <div class="p c12"><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Policy</th><th>Owner</th><th class="num">Version</th><th>Status</th><th class="num">Next review</th><th>Maps to</th></tr></thead><tbody>${policies.map(p=>`<tr><td>${p.id}</td><td>${esc(p.t)}</td><td>${esc(p.owner)}</td><td class="num">${p.ver}</td><td><span class="pill ${polPill(p.st)}">${p.st}</span></td><td class="num">${p.rev}</td><td>${tags(p.map)}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="p c8"><h2>POL-02 draft: effort tiers <small>v0.9, in review</small></h2><div class="scroll"><table class="stack"><thead><tr><th>Tier</th><th>Typical tasks</th><th>Model class</th><th>Reasoning effort</th></tr></thead><tbody>${tiers.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td>${t[3]}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="p c4"><h2>Board actions</h2><ul class="list"><li>Approve POL-02 at the 18 Dec 2026 board meeting</li><li>Finish POL-06 review, 8 days overdue</li><li>Assign owner to AI incident playbook test</li></ul></div>
+  </div>`;
+ },
+ import(){
+  return `<div class="top"><div><h1>Import data</h1><p>Load risks, controls or policies from a CSV or JSON export, such as the notes from the model and reasoning-effort governance conversation. Files are read in your browser only.</p></div></div>
+  <div class="steps"><span class="on">1 Upload</span><span id="s2">2 Preview &amp; map</span><span id="s3">3 Add to register</span></div>
+  <div class="grid">
+   <div class="p c6"><h2>Upload a file</h2><label class="drop" id="drop" for="file"><b>Drop a .csv or .json file here</b><br><span style="color:var(--mute);font-size:14px">or select to browse</span></label><input type="file" id="file" accept=".csv,.json,text/csv,application/json" style="position:absolute;left:-9999px">
+   <h2 style="margin-top:18px">Or paste rows</h2><textarea id="paste" aria-label="Paste CSV">title,category,likelihood,impact,owner
+Reasoning effort not recorded in decision memos,Accountability,3,3,AI governance board
+Default effort set to maximum in shared notebooks,Financial,4,2,FinOps lead</textarea>
+   <div class="toolbar" style="margin-top:10px"><button id="parse">Preview rows</button><button class="ghost" id="tpl">Copy CSV template</button></div></div>
+   <div class="p c6"><h2>Preview <small id="pinfo">nothing loaded</small></h2><div class="scroll" id="prev"><p style="color:var(--mute)">Expected columns: title, category, likelihood (1–5), impact (1–5), owner. JSON should be an array of objects with the same keys.</p></div><div class="toolbar" style="margin-top:12px"><button id="commit" disabled>Add to risk register</button></div></div>
+  </div>`;
+ }
+};
+
+let pending=[];
+function parseCSV(t){const L=t.trim().split(/\r?\n/).filter(Boolean);if(L.length<2)return[];const split=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())};const h=split(L[0]).map(s=>s.toLowerCase());return L.slice(1).map(l=>{const v=split(l),o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
+function norm(rows){const cl=n=>Math.min(5,Math.max(1,parseInt(n,10)||3));return rows.map(o=>({t:String(o.title||o.risk||o.name||'Untitled'),cat:String(o.category||'Imported'),l:cl(o.likelihood),i:cl(o.impact),owner:String(o.owner||'Unassigned')}))}
+function preview(rows){pending=norm(rows);$('pinfo').textContent=pending.length+' rows ready';$('s2').className='on';$('prev').innerHTML=pending.length?`<table><thead><tr><th>Title</th><th>Category</th><th class="num">L × I</th><th>Owner</th></tr></thead><tbody>${pending.map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.cat)}</td><td class="num">${r.l} × ${r.i}</td><td>${esc(r.owner)}</td></tr>`).join('')}</tbody></table>`:'<p>No rows found. Check the header line.</p>';$('commit').disabled=!pending.length}
+function readText(name,txt){try{preview(name.endsWith('.json')||txt.trim().startsWith('[')?JSON.parse(txt):parseCSV(txt))}catch(e){$('prev').innerHTML='<p class="dn">Could not read that file: '+esc(e.message)+'</p>'}}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+function drawer(html){const d=$('drawer');d.innerHTML=`<button class="ghost" id="close" style="float:right">Close</button>`+html;d.classList.add('open');$('close').onclick=()=>d.classList.remove('open')}
+function riskDrawer(id){const r=risks.find(x=>x.id===id);if(!r)return;const [n,k]=lvl(score(r));drawer(`<h2 style="font-size:22px;margin:4px 0 14px">${esc(r.id)}</h2><p>${esc(r.t)}</p><dl><dt>Category</dt><dd>${esc(r.cat)}</dd><dt>Score</dt><dd>${r.l} × ${r.i} = ${score(r)} <span class="pill ${k}">${n}</span></dd><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Status</dt><dd>${esc(r.st)}</dd><dt>Controls</dt><dd>${r.ctl.map(c=>{const x=controls.find(y=>y.id===c);return x?`<div style="margin-bottom:6px"><b>${c}</b> ${esc(x.t)} <span class="pill ${effPill(x.eff)}">${x.eff}</span></div>`:''}).join('')||'None linked yet'}</dd></dl>`)}
+function ctlDrawer(id){const c=controls.find(x=>x.id===id);if(!c)return;const rs=risks.filter(r=>r.ctl.includes(id));drawer(`<h2 style="font-size:22px;margin:4px 0 14px">${c.id}</h2><p>${esc(c.t)}</p><dl><dt>CSF 2.0</dt><dd>${tags(c.csf)}</dd><dt>SP 800-53</dt><dd>${tags(c.sp)}</dd><dt>AI RMF</dt><dd>${tags(c.ai)}</dd><dt>Effectiveness</dt><dd><span class="pill ${effPill(c.eff)}">${c.eff}</span></dd><dt>Last tested</dt><dd>${c.test}</dd><dt>Mitigates</dt><dd>${rs.map(r=>`<div>${r.id} ${esc(r.t)}</div>`).join('')||'None'}</dd></dl>`)}
+
+const names=Object.keys(views);
+function render(){
+ const v=names.includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
+ $('view').innerHTML=views[v]();
+ document.querySelectorAll('.rail a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ $('riskCnt').textContent=risks.filter(r=>score(r)>=15).length;
+ $('drawer').classList.remove('open');
+ bind(v);
+}
+function bind(v){
+ const V=$('view');
+ V.querySelectorAll('tr[data-r]').forEach(tr=>tr.onclick=()=>riskDrawer(tr.dataset.r));
+ V.querySelectorAll('tr[data-c]').forEach(tr=>tr.onclick=()=>ctlDrawer(tr.dataset.c));
+ V.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>{fwSel=b.dataset.fw;render()});
+ if(v==='risks'){
+  $('q').oninput=e=>{filt.q=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(p,p)};
+  $('cat').onchange=e=>{filt.cat=e.target.value;render()};
+  $('addRisk').onclick=()=>{location.hash='import'};
+ }
+ if(v==='import'){
+  const f=$('file'),d=$('drop');
+  f.onchange=()=>{const x=f.files[0];if(x)x.text().then(t=>readText(x.name,t))};
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over')};
+  d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('over');const x=e.dataTransfer.files[0];if(x)x.text().then(t=>readText(x.name,t))};
+  $('parse').onclick=()=>readText('paste.csv',$('paste').value);
+  $('tpl').onclick=()=>{navigator.clipboard?.writeText('title,category,likelihood,impact,owner\n').then(()=>toast('Template copied'),()=>toast('Copy blocked by the browser'))};
+  $('commit').onclick=()=>{pending.forEach(r=>{imported++;risks.push({id:'R-'+String(10+imported).padStart(2,'0'),...r,st:'Open',ctl:[]})});toast(pending.length+' risks added to the register');pending=[];location.hash='risks'};
+ }
+}
+window.addEventListener('hashchange',render);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('drawer').classList.remove('open')});
+render();
+}
+</script>
+</body>
+</html>
