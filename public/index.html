@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tessera GRC mock</title>
-<meta name="claude:search" content="A clickable mock of a governance, risk and compliance web app built around NIST frameworks: CSF 2.0, SP 800-53 Rev 5 and the AI Risk Management Framework. It has a dashboard, framework coverage, a risk register with a heat map, a control mapping table, a policy library and an import screen for CSV or JSON. Sample data covers AI model selection and reasoning-effort governance. Similar to compliance platforms such as GRC suites.">
+<meta name="claude:search" content="A clickable mock of a governance, risk and compliance web app built around NIST frameworks: CSF 2.0, SP 800-53 Rev 5 and the AI Risk Management Framework. It has a dashboard, framework coverage, a mind map of frameworks, controls and risks, a risk register with a heat map, a control mapping table, a policy library and an import screen for CSV or JSON. Sample data covers AI model selection and reasoning-effort governance. Similar to compliance platforms such as GRC suites.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,9 +91,16 @@ textarea{width:100%;min-height:150px;background:var(--panel);border:1px solid va
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .list li{margin-bottom:8px}
+.mm{position:relative;min-height:360px;overflow:hidden}.mm svg{display:block;width:100%}
+.mm text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.mmb{fill:none;stroke:var(--ink);stroke-width:2.5}.mml{fill:none;stroke:var(--line);stroke-width:1.5}
+.mmr rect{fill:var(--ink)}.mmr text{fill:var(--panel);stroke:none;font:600 16px "Inter Tight",sans-serif}
+.mmn{cursor:pointer}.mmn rect{fill:var(--panel);stroke:var(--ink);stroke-width:2}.mmn rect.closed{fill:var(--soft);stroke-dasharray:4 3}.mmn text{font-weight:600;stroke:none}
+.mmk{cursor:pointer}.mmk circle{fill:var(--ink)}.mmk circle.hot{fill:var(--red)}.mmk:hover text{text-decoration:underline}
+.mmn:focus-visible rect,.mmk:focus-visible circle{outline:none;stroke:var(--red);stroke-width:3}
 @media(prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
 @media(max-width:1000px){.c3{grid-column:span 6}.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}}
-@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:8px;gap:4px;z-index:4}.brand{padding:4px 8px;font-size:16px}.brand span{display:none}.rail a{flex:none;white-space:nowrap}.rail .foot{display:none}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:8px;gap:4px;z-index:4}.brand{padding:4px 8px;font-size:16px}.brand span{display:none}.rail a,.brand{flex:none;white-space:nowrap}.rail .foot{display:none}}
 @media(max-width:600px){.c3{grid-column:span 12}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:none}}
 </style>
 </head>
@@ -106,6 +113,7 @@ textarea{width:100%;min-height:150px;background:var(--panel);border:1px solid va
   <a href="#risks" data-v="risks">Risk register <span class="cnt" id="riskCnt"></span></a>
   <a href="#controls" data-v="controls">Controls &amp; mapping</a>
   <a href="#policies" data-v="policies">Governance &amp; policies</a>
+  <a href="#mindmap" data-v="mindmap">Mind map</a>
   <a href="#import" data-v="import">Import data</a>
   <div class="foot">Program: AI model &amp; reasoning-effort governance</div>
 </nav>
@@ -221,6 +229,11 @@ const views={
    <div class="p c4"><h2>Board actions</h2><ul class="list"><li>Approve POL-02 at the 18 Dec 2026 board meeting</li><li>Finish POL-06 review, 8 days overdue</li><li>Assign owner to AI incident playbook test</li></ul></div>
   </div>`;
  },
+ mindmap(){
+  return `<div class="top"><div><h1>Mind map</h1><p>How your controls and risks hang off each framework. Click a branch to fold it, or a leaf to open its details. Red dots are untested controls or high risks.</p></div></div>
+  <div class="seg" role="tablist">${[['csf','CSF 2.0 functions'],['ai','AI RMF functions'],['risk','Risks by category']].map(([k,l])=>`<button data-mm="${k}" class="${k===mmBy?'on':''}" role="tab" aria-selected="${k===mmBy}">${l}</button>`).join('')}<button class="ghost" id="mmAll">${mmClosed.size?'Expand all':'Collapse all'}</button></div>
+  <div class="p" style="padding:8px"><div class="mm" id="mm"><svg role="img" aria-label="Mind map"></svg></div></div>`;
+ },
  import(){
   return `<div class="top"><div><h1>Import data</h1><p>Load risks or controls from a CSV or JSON export, such as a ZenGRC controls import file. Files are read in your browser only.</p></div></div>
   <div class="steps"><span class="on">1 Upload</span><span id="s2">2 Preview &amp; map</span><span id="s3">3 Add to register</span></div>
@@ -259,6 +272,41 @@ function drawer(html){const d=$('drawer');d.innerHTML=`<button class="ghost" id=
 function riskDrawer(id){const r=risks.find(x=>x.id===id);if(!r)return;const [n,k]=lvl(score(r));drawer(`<h2 style="font-size:22px;margin:4px 0 14px">${esc(r.id)}</h2><p>${esc(r.t)}</p><dl><dt>Category</dt><dd>${esc(r.cat)}</dd><dt>Score</dt><dd>${r.l} × ${r.i} = ${score(r)} <span class="pill ${k}">${n}</span></dd><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Status</dt><dd>${esc(r.st)}</dd><dt>Controls</dt><dd>${r.ctl.map(c=>{const x=controls.find(y=>y.id===c);return x?`<div style="margin-bottom:6px"><b>${c}</b> ${esc(x.t)} <span class="pill ${effPill(x.eff)}">${esc(x.eff)}</span></div>`:''}).join('')||'None linked yet'}</dd></dl>`)}
 function ctlDrawer(id){const c=controls.find(x=>x.id===id);if(!c)return;const rs=risks.filter(r=>r.ctl.includes(id));drawer(`<h2 style="font-size:22px;margin:4px 0 14px">${esc(c.id)}</h2><p>${esc(c.t)}</p><dl><dt>CSF 2.0</dt><dd>${tags(c.csf)||'—'}</dd><dt>SP 800-53</dt><dd>${tags(c.sp)||'—'}</dd><dt>AI RMF</dt><dd>${tags(c.ai)}</dd><dt>Effectiveness</dt><dd><span class="pill ${effPill(c.eff)}">${esc(c.eff)}</span></dd>${c.desc?`<dt>Description</dt><dd>${esc(c.desc)}</dd>`:''}<dt>Owner</dt><dd>${esc(c.owner||'—')}</dd>${c.fn?`<dt>Function</dt><dd>${esc(c.fn)}</dd>`:''}${c.phase?`<dt>Rollout phase</dt><dd>${esc(c.phase)}</dd>`:''}${c.freq?`<dt>Review</dt><dd>${esc(c.freq)}</dd>`:''}<dt>Last tested</dt><dd>${esc(c.test)}</dd><dt>Mitigates</dt><dd>${rs.map(r=>`<div>${r.id} ${esc(r.t)}</div>`).join('')||'None'}</dd></dl>`)}
 
+let mmBy='csf',mmObs=null;const mmClosed=new Set();
+const CSF_FN={GV:'Govern',ID:'Identify',PR:'Protect',DE:'Detect',RS:'Respond',RC:'Recover'};
+function mmData(){
+ if(mmBy==='risk'){const cats=[...new Set(risks.map(r=>r.cat))].sort();return{root:'Risk register',br:cats.map(c=>({k:c,lab:c,kids:risks.filter(r=>r.cat===c).sort((a,b)=>score(b)-score(a)).map(r=>({id:r.id,lab:r.id+' '+r.t,hot:score(r)>=15,kind:'r'}))}))}}
+ const fns=mmBy==='csf'?Object.keys(CSF_FN):['GOVERN','MAP','MEASURE','MANAGE'];
+ const of=c=>mmBy==='csf'?c.csf.map(x=>x.split('.')[0].toUpperCase()):c.ai.map(x=>x.split(' ')[0].toUpperCase());
+ const br=fns.map(f=>({k:f,lab:mmBy==='csf'?f+' '+CSF_FN[f]:f[0]+f.slice(1).toLowerCase(),kids:controls.filter(c=>of(c).includes(f)).map(c=>({id:c.id,lab:c.id+' '+c.t,hot:c.eff==='Not tested',kind:'c'}))}));
+ const none=controls.filter(c=>!of(c).some(f=>fns.includes(f)));
+ if(none.length)br.push({k:'none',lab:'Not mapped',kids:none.map(c=>({id:c.id,lab:c.id+' '+c.t,hot:true,kind:'c'}))});
+ return{root:mmBy==='csf'?'NIST CSF 2.0':'NIST AI RMF',br};
+}
+function mmDraw(){
+ const box=$('mm');if(!box)return;const s=box.querySelector('svg'),W=box.clientWidth,d=mmData(),RH=24,GAP=14,two=W>=900;
+ const sides=two?[[],[]]:[[]];d.br.forEach((b,i)=>sides[two?(i<Math.ceil(d.br.length/2)?1:0):0].push(b));
+ const rows=b=>mmClosed.has(b.k)||!b.kids.length?1:b.kids.length;
+ const hs=sides.map(sd=>sd.reduce((a,b)=>a+rows(b)*RH+GAP,0));const H=Math.max(360,...hs)+40;s.style.height=H+'px';box.style.height=H+'px';
+ const trim=(t,n)=>t.length>n?t.slice(0,Math.max(4,n-1))+'…':t;
+ const blab=b=>(two?b.lab:b.lab.split(' ')[0])+' ('+b.kids.length+')',bwOf=b=>blab(b).length*7.4+24,bwMax=Math.max(...d.br.map(bwOf));
+ const rtxt=two?d.root:d.root.replace('NIST ',''),rw=rtxt.length*9.5+28,cx=two?W/2:rw/2+4,cy=H/2;let out='',nodes='';
+ sides.forEach((sd,si)=>{const dir=two&&si===0?-1:1,bx=cx+dir*(rw/2+32+bwMax/2),lx=bx+dir*(bwMax/2+36);
+  const avail=two?W/2-Math.abs(lx-cx)-14:W-lx-14,chars=Math.max(6,Math.floor(avail/7.2));
+  let y=(H-hs[si])/2+GAP/2;
+  sd.forEach(b=>{const n=rows(b),by=y+n*RH/2,closed=mmClosed.has(b.k);
+   out+=`<path d="M${cx},${cy} C${(cx+bx)/2},${cy} ${(cx+bx)/2},${by} ${bx},${by}" class="mmb"/>`;
+   if(!closed)b.kids.forEach((k,i)=>{const ky=y+i*RH+RH/2;out+=`<path d="M${bx},${by} C${(bx+lx)/2},${by} ${(bx+lx)/2},${ky} ${lx},${ky}" class="mml"/>`;
+    nodes+=`<g class="mmk" data-k="${esc(k.kind)}" data-id="${esc(k.id)}" tabindex="0" role="button"><circle cx="${lx}" cy="${ky}" r="5" class="${k.hot?'hot':''}"/><text x="${lx+dir*10}" y="${ky+4}" text-anchor="${dir<0?'end':'start'}">${esc(trim(k.lab,chars))}</text><title>${esc(k.lab)}</title></g>`});
+   const lab=blab(b),bw=bwOf(b);
+   nodes+=`<g class="mmn" data-b="${esc(b.k)}" tabindex="0" role="button" aria-expanded="${!closed}"><rect x="${bx-bw/2}" y="${by-14}" width="${bw}" height="28" rx="14" class="${closed?'closed':''}"/><text x="${bx}" y="${by+5}" text-anchor="middle">${esc(lab)}</text><title>${esc(lab)}: click to ${closed?'expand':'collapse'}</title></g>`;
+   y+=n*RH+GAP});
+ });
+ nodes+=`<g class="mmr"><rect x="${cx-rw/2}" y="${cy-22}" width="${rw}" height="44" rx="8"/><text x="${cx}" y="${cy+6}" text-anchor="middle">${esc(rtxt)}</text></g>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=out+nodes;
+ s.querySelectorAll('.mmn').forEach(g=>{const t=()=>{const k=g.dataset.b;mmClosed.has(k)?mmClosed.delete(k):mmClosed.add(k);mmDraw()};g.onclick=t;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
+ s.querySelectorAll('.mmk').forEach(g=>{const o=()=>g.dataset.k==='r'?riskDrawer(g.dataset.id):ctlDrawer(g.dataset.id);g.onclick=o;g.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();o()}}});
+}
 const names=Object.keys(views);
 function render(){
  const v=names.includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
@@ -277,6 +325,12 @@ function bind(v){
   $('q').oninput=e=>{filt.q=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(p,p)};
   $('cat').onchange=e=>{filt.cat=e.target.value;render()};
   $('addRisk').onclick=()=>{location.hash='import'};
+ }
+ if(mmObs){mmObs.disconnect();mmObs=null}
+ if(v==='mindmap'){
+  V.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{mmBy=b.dataset.mm;mmClosed.clear();render()});
+  $('mmAll').onclick=()=>{if(mmClosed.size)mmClosed.clear();else mmData().br.forEach(b=>mmClosed.add(b.k));render()};
+  mmObs=new ResizeObserver(mmDraw);mmObs.observe($('mm'));
  }
  if(v==='import'){
   const f=$('file'),d=$('drop');
